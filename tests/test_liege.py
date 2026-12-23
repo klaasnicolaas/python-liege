@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from aiohttp.web import BaseRequest
 from aresponses import Response, ResponsesMockServer
 
 from liege import ODPLiege
@@ -56,7 +57,7 @@ async def test_timeout(aresponses: ResponsesMockServer) -> None:
     """Test request timeout from the Open Data Platform API of Liège."""
 
     # Faking a timeout by sleeping
-    async def response_handler(_: aiohttp.ClientResponse) -> Response:
+    async def response_handler(_: BaseRequest) -> Response:
         await asyncio.sleep(0.2)
         return aresponses.Response(
             body="Goodmorning!",
