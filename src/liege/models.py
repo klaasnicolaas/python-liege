@@ -24,8 +24,8 @@ class Garage:
     longitude: float
     latitude: float
 
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None
+    updated_at: datetime | None
 
     @classmethod
     def from_dict(cls: type[Garage], data: dict[str, Any]) -> Garage:
@@ -58,12 +58,8 @@ class Garage:
             url=attr.get("website"),
             longitude=geo[0],
             latitude=geo[1],
-            created_at=datetime.strptime(attr.get("created"), "%Y-%m-%d").replace(
-                tzinfo=UTC
-            ),
-            updated_at=datetime.strptime(attr.get("last_modified"), "%Y-%m-%d").replace(
-                tzinfo=UTC
-            ),
+            created_at=_parse_date(attr.get("created")),
+            updated_at=_parse_date(attr.get("last_modified")),
         )
 
 
@@ -81,8 +77,8 @@ class DisabledParking:
     longitude: float
     latitude: float
 
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None
+    updated_at: datetime | None
 
     @classmethod
     def from_dict(cls: type[DisabledParking], data: dict[str, Any]) -> DisabledParking:
@@ -112,13 +108,19 @@ class DisabledParking:
             status=attr.get("status"),
             longitude=geo[0],
             latitude=geo[1],
-            created_at=datetime.strptime(attr.get("created"), "%Y-%m-%d").replace(
-                tzinfo=UTC
-            ),
-            updated_at=datetime.strptime(attr.get("last_modified"), "%Y-%m-%d").replace(
-                tzinfo=UTC
-            ),
+            created_at=_parse_date(attr.get("created")),
+            updated_at=_parse_date(attr.get("last_modified")),
         )
+
+
+def _parse_date(value: object) -> datetime | None:
+    """Parse optional Open Data dates as UTC."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=UTC)
+    except ValueError:
+        return None
 
 
 def set_address(street: str, number: str, postal_code: str) -> str:
