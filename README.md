@@ -35,7 +35,7 @@ pip install liege
 You can read the following datasets with this package:
 
 - [Disabled parking spaces / Stationnement PMR][disabled_parking] (1062 locations)
-- [Garages / Les parkings voitures hors voirie][garages] (32 locations)
+- [Garages / Les parkings voitures hors voirie][garages]
 
 <details>
     <summary>Click here to get more details</summary>
@@ -61,12 +61,15 @@ Parameters:
 
 ### Garages
 
+Use `await client.all_garages()` for the complete collection or `await client.garages(limit=10)` for a sample.
+
 Parameters:
 
 - **limit** (default: 10) - How many results you want to retrieve.
 
 | Variable | Type | Description |
 | :------- | :--- | :---------- |
+| `garage_id` | int or None | Municipal `gid` for the current dataset, which can change on republication |
 | `name` | string | The name of the garage |
 | `capacity` | int | The capacity of the garage |
 | `charging_stations` | int | The number of charging stations |
