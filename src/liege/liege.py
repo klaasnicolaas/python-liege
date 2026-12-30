@@ -133,6 +133,40 @@ class ODPLiege:
         )
         return [Garage.from_dict(item) for item in locations["records"]]
 
+    async def all_garages(self) -> list[Garage]:
+        """Fetch all garages, rejecting incomplete pages or ambiguous IDs."""
+        garages: list[Garage] = []
+        seen: set[int] = set()
+        total = None
+        while total is None or len(garages) < total:
+            page = await self._request(
+                "search/",
+                params={
+                    "dataset": "parkings-voitures-hors-voirie",
+                    "rows": 100,
+                    "start": len(garages),
+                },
+            )
+            count = page.get("nhits")
+            rows = page.get("records")
+            if (
+                type(count) is not int
+                or (total is not None and count != total)
+                or not rows
+                or len(garages) + len(rows) > count
+            ):
+                msg = "Incomplete garage collection"
+                raise ODPLiegeError(msg)
+            total = count
+            for row in rows:
+                garage = Garage.from_dict(row)
+                if type(garage.garage_id) is not int or garage.garage_id in seen:
+                    msg = "Missing or duplicate garage ID"
+                    raise ODPLiegeError(msg)
+                seen.add(garage.garage_id)
+                garages.append(garage)
+        return garages
+
     async def close(self) -> None:
         """Close open client session."""
         if self.session and self._close_session:

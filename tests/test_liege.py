@@ -1,6 +1,7 @@
 """Basic tests for the Open Data Platform API of Liège."""
 
 import asyncio
+import json
 from unittest.mock import patch
 
 import aiohttp
@@ -113,3 +114,44 @@ async def test_client_error() -> None:
             pytest.raises(ODPLiegeConnectionError),
         ):
             assert await client._request("test")
+
+
+@pytest.mark.asyncio
+async def test_garage_pages(odp_liege_client: ODPLiege) -> None:
+    """Follow short pages using the actual offset."""
+    rows = json.loads(load_fixtures("garages.json"))["records"][:2]
+    with patch.object(
+        odp_liege_client,
+        "_request",
+        side_effect=[{"nhits": 2, "records": [row]} for row in rows],
+    ) as request:
+        garages = await odp_liege_client.all_garages()
+    assert [garage.garage_id for garage in garages] == [181, 21]
+    assert request.call_args.kwargs["params"]["start"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("total", "ids"),
+    [(2, []), (3, [2]), (2, [1]), (2, [None]), (2, [2, 3]), (None, [2])],
+)
+async def test_invalid_garage_pages(
+    odp_liege_client: ODPLiege, total: int | None, ids: list[int | None]
+) -> None:
+    """Reject inconsistent totals, incomplete pages and invalid IDs."""
+
+    def row(gid: int | None) -> dict:
+        return {"fields": {"gid": gid}, "geometry": {"coordinates": [5, 50]}}
+
+    with (
+        patch.object(
+            odp_liege_client,
+            "_request",
+            side_effect=[
+                {"nhits": 2, "records": [row(1)]},
+                {"nhits": total, "records": [row(gid) for gid in ids]},
+            ],
+        ),
+        pytest.raises(ODPLiegeError),
+    ):
+        await odp_liege_client.all_garages()

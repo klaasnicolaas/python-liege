@@ -26,6 +26,7 @@ class Garage:
 
     created_at: datetime | None
     updated_at: datetime | None
+    garage_id: int | None = None
 
     @classmethod
     def from_dict(cls: type[Garage], data: dict[str, Any]) -> Garage:
@@ -43,6 +44,7 @@ class Garage:
         attr = data["fields"]
         geo = data["geometry"]["coordinates"]
         return cls(
+            garage_id=attr.get("gid"),
             name=attr.get("title"),
             capacity=attr.get("available_spaces"),
             charging_stations=attr.get("charging_stations"),
